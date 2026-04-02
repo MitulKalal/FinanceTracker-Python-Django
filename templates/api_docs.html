@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance Tracker — API Docs</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
+
+  .sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: #1e293b; padding: 24px 16px; overflow-y: auto; border-right: 1px solid #334155; }
+  .sidebar h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #64748b; margin-bottom: 16px; }
+  .sidebar a { display: block; padding: 6px 10px; border-radius: 6px; color: #94a3b8; text-decoration: none; font-size: 14px; margin-bottom: 2px; transition: all .15s; }
+  .sidebar a:hover, .sidebar a.active { background: #334155; color: #f1f5f9; }
+  .sidebar .logo { font-size: 18px; font-weight: 700; color: #f1f5f9; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid #334155; }
+
+  main { margin-left: 240px; max-width: 860px; padding: 48px 40px; }
+  h1 { font-size: 32px; font-weight: 700; color: #f8fafc; margin-bottom: 8px; }
+  .subtitle { color: #64748b; margin-bottom: 48px; font-size: 15px; }
+
+  h2 { font-size: 20px; font-weight: 600; color: #f1f5f9; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 1px solid #1e293b; }
+  h3 { font-size: 15px; font-weight: 600; color: #94a3b8; margin: 24px 0 10px; }
+  p { color: #94a3b8; margin-bottom: 12px; font-size: 14px; }
+
+  .endpoint { background: #1e293b; border: 1px solid #334155; border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .endpoint-header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; }
+  .endpoint-header:hover { background: #263447; }
+  .method { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 5px; min-width: 52px; text-align: center; }
+  .GET    { background: #0c4a6e; color: #38bdf8; }
+  .POST   { background: #14532d; color: #4ade80; }
+  .PATCH  { background: #451a03; color: #fb923c; }
+  .DELETE { background: #450a0a; color: #f87171; }
+  .path { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 14px; color: #e2e8f0; }
+  .desc { margin-left: auto; font-size: 13px; color: #64748b; }
+  .role-badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #334155; color: #94a3b8; }
+
+  .endpoint-body { padding: 18px; border-top: 1px solid #334155; display: none; }
+  .endpoint-body.open { display: block; }
+
+  pre { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.7; color: #a5f3fc; font-family: 'SF Mono', 'Fira Code', monospace; margin: 10px 0; }
+  .key { color: #e879f9; }
+  .str { color: #a5f3fc; }
+  .num { color: #fb923c; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0; }
+  th { text-align: left; padding: 8px 12px; color: #64748b; font-weight: 500; border-bottom: 1px solid #334155; }
+  td { padding: 8px 12px; color: #94a3b8; border-bottom: 1px solid #1e293b; }
+  td:first-child { color: #e2e8f0; font-family: monospace; }
+
+  .roles-table td:nth-child(2), .roles-table td:nth-child(3), .roles-table td:nth-child(4) { text-align: center; }
+
+  .notice { background: #1c1917; border-left: 3px solid #f59e0b; padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 13px; color: #a8a29e; }
+
+  @media (max-width: 720px) {
+    .sidebar { display: none; }
+    main { margin-left: 0; padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="logo">💰 Finance API</div>
+  <h2>Navigation</h2>
+  <a href="#overview">Overview</a>
+  <a href="#auth">Authentication</a>
+  <a href="#users">Users</a>
+  <a href="#transactions">Transactions</a>
+  <a href="#export">Export</a>
+  <a href="#analytics">Analytics</a>
+  <a href="#roles">Roles</a>
+  <a href="#errors">Errors</a>
+</nav>
+
+<main>
+  <h1>Finance Tracker API</h1>
+  <p class="subtitle">Django REST backend · JWT auth · Role-based access</p>
+
+  <div class="notice">
+    Base URL: <code>http://localhost:8000</code> &nbsp;·&nbsp;
+    All endpoints return JSON &nbsp;·&nbsp;
+    Auth header: <code>Authorization: Bearer &lt;token&gt;</code>
+  </div>
+
+  <!-- AUTH -->
+  <h2 id="auth">Authentication</h2>
+  <p>Login returns an access token (12h) and a refresh token (7 days). Include the access token as a Bearer header on every subsequent request.</p>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/auth/login/</span>
+      <span class="desc">Get tokens</span>
+    </div>
+    <div class="endpoint-body">
+      <h3>Request body</h3>
+      <pre><span class="key">"username"</span>: <span class="str">"admin_user"</span>,
+<span class="key">"password"</span>: <span class="str">"admin123"</span></pre>
+      <h3>Response</h3>
+      <pre><span class="key">"access"</span>:  <span class="str">"eyJhbGciOiJIUzI1NiIsInR5cCI6..."</span>,
+<span class="key">"refresh"</span>: <span class="str">"eyJhbGciOiJIUzI1NiIsInR5cCI6..."</span>,
+<span class="key">"user"</span>: { <span class="key">"id"</span>: <span class="num">1</span>, <span class="key">"username"</span>: <span class="str">"admin_user"</span>, <span class="key">"role"</span>: <span class="str">"admin"</span> }</pre>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/auth/refresh/</span>
+      <span class="desc">Renew access token</span>
+    </div>
+    <div class="endpoint-body">
+      <pre><span class="key">"refresh"</span>: <span class="str">"your-refresh-token"</span></pre>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <h2 id="users">Users</h2>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/users/</span>
+      <span class="role-badge">Admin</span>
+      <span class="desc">List all users</span>
+    </div>
+    <div class="endpoint-body"><p>Paginated list of all users in the system.</p></div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/users/register/</span>
+      <span class="role-badge">Admin</span>
+      <span class="desc">Create a user</span>
+    </div>
+    <div class="endpoint-body">
+      <table>
+        <tr><th>Field</th><th>Type</th><th>Required</th></tr>
+        <tr><td>username</td><td>string</td><td>✅</td></tr>
+        <tr><td>password</td><td>string (min 6)</td><td>✅</td></tr>
+        <tr><td>email</td><td>string</td><td>❌</td></tr>
+        <tr><td>role</td><td>viewer / analyst / admin</td><td>❌ (default: viewer)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/users/me/</span>
+      <span class="role-badge">Any</span>
+      <span class="desc">Your profile</span>
+    </div>
+    <div class="endpoint-body"><p>Returns the currently authenticated user's profile.</p></div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/users/&lt;id&gt;/</span>
+      <span class="role-badge">Admin</span>
+      <span class="desc">Update user role</span>
+    </div>
+    <div class="endpoint-body">
+      <pre><span class="key">"role"</span>: <span class="str">"analyst"</span></pre>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS -->
+  <h2 id="transactions">Transactions</h2>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/transactions/</span>
+      <span class="role-badge">Any</span>
+      <span class="desc">List transactions</span>
+    </div>
+    <div class="endpoint-body">
+      <h3>Filter parameters</h3>
+      <table>
+        <tr><th>Param</th><th>Example</th><th>Description</th></tr>
+        <tr><td>transaction_type</td><td>expense</td><td>income or expense</td></tr>
+        <tr><td>category</td><td>3</td><td>Category ID</td></tr>
+        <tr><td>date_from</td><td>2024-01-01</td><td>Start date (inclusive)</td></tr>
+        <tr><td>date_to</td><td>2024-12-31</td><td>End date (inclusive)</td></tr>
+        <tr><td>month</td><td>6</td><td>Month number (1–12)</td></tr>
+        <tr><td>year</td><td>2024</td><td>4-digit year</td></tr>
+        <tr><td>amount_min</td><td>100</td><td>Minimum amount</td></tr>
+        <tr><td>amount_max</td><td>1000</td><td>Maximum amount</td></tr>
+        <tr><td>search</td><td>grocery</td><td>Searches notes and category name</td></tr>
+        <tr><td>ordering</td><td>-amount</td><td>Prefix – for descending</td></tr>
+        <tr><td>page</td><td>2</td><td>Page number (20 per page)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method POST">POST</span>
+      <span class="path">/api/transactions/</span>
+      <span class="role-badge">Analyst / Admin</span>
+      <span class="desc">Create a transaction</span>
+    </div>
+    <div class="endpoint-body">
+      <table>
+        <tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr>
+        <tr><td>amount</td><td>decimal</td><td>✅</td><td>Must be &gt; 0</td></tr>
+        <tr><td>transaction_type</td><td>string</td><td>✅</td><td>income or expense</td></tr>
+        <tr><td>date</td><td>YYYY-MM-DD</td><td>✅</td><td>Cannot be future</td></tr>
+        <tr><td>category</td><td>integer (FK)</td><td>❌</td><td>Category ID</td></tr>
+        <tr><td>notes</td><td>string</td><td>❌</td><td>Free text</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method PATCH">PATCH</span>
+      <span class="path">/api/transactions/&lt;id&gt;/</span>
+      <span class="role-badge">Analyst / Admin</span>
+      <span class="desc">Update a transaction</span>
+    </div>
+    <div class="endpoint-body"><p>Partial update — only send the fields you want to change. Analysts can only edit their own transactions.</p></div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method DELETE">DELETE</span>
+      <span class="path">/api/transactions/&lt;id&gt;/</span>
+      <span class="role-badge">Admin</span>
+      <span class="desc">Delete a transaction</span>
+    </div>
+    <div class="endpoint-body"><p>Returns 204 No Content on success.</p></div>
+  </div>
+
+  <!-- EXPORT -->
+  <h2 id="export">Export</h2>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/transactions/export/?format=csv</span>
+      <span class="role-badge">Any</span>
+      <span class="desc">Download transactions</span>
+    </div>
+    <div class="endpoint-body">
+      <p>Accepts <code>format=csv</code> or <code>format=json</code>. Supports the same filter params as the list endpoint — handy for exporting just a specific month or category.</p>
+      <pre>GET /api/transactions/export/?format=csv&transaction_type=expense&year=2024</pre>
+    </div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <h2 id="analytics">Analytics</h2>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/analytics/overview/</span>
+      <span class="role-badge">Any</span>
+      <span class="desc">Balance summary</span>
+    </div>
+    <div class="endpoint-body">
+      <pre><span class="key">"total_income"</span>:    <span class="num">12500.00</span>,
+<span class="key">"total_expenses"</span>:  <span class="num">7340.50</span>,
+<span class="key">"balance"</span>:         <span class="num">5159.50</span>,
+<span class="key">"transaction_count"</span>: <span class="num">47</span></pre>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/analytics/recent/?days=30</span>
+      <span class="role-badge">Any</span>
+      <span class="desc">Last N days</span>
+    </div>
+    <div class="endpoint-body"><p><code>days</code> must be between 1 and 365. Returns totals and the 10 most recent transactions in that window.</p></div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/analytics/categories/?type=expense</span>
+      <span class="role-badge">Analyst / Admin</span>
+      <span class="desc">Category breakdown</span>
+    </div>
+    <div class="endpoint-body">
+      <p><code>type</code> is optional — omit it for a combined income+expense breakdown.</p>
+      <pre><span class="key">"category"</span>:   <span class="str">"Groceries"</span>,
+<span class="key">"total"</span>:      <span class="num">1240.00</span>,
+<span class="key">"count"</span>:      <span class="num">18</span>,
+<span class="key">"percentage"</span>: <span class="num">22.5</span></pre>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/analytics/monthly/?year=2024</span>
+      <span class="role-badge">Analyst / Admin</span>
+      <span class="desc">Month-by-month totals</span>
+    </div>
+    <div class="endpoint-body">
+      <pre><span class="key">"month"</span>:   <span class="str">"2024-03"</span>,
+<span class="key">"income"</span>:  <span class="num">4200.00</span>,
+<span class="key">"expense"</span>: <span class="num">2100.50</span>,
+<span class="key">"net"</span>:     <span class="num">2099.50</span></pre>
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <div class="endpoint-header" onclick="toggle(this)">
+      <span class="method GET">GET</span>
+      <span class="path">/api/analytics/yearly/</span>
+      <span class="role-badge">Analyst / Admin</span>
+      <span class="desc">Year-over-year</span>
+    </div>
+    <div class="endpoint-body"><p>Same shape as monthly but grouped by year.</p></div>
+  </div>
+
+  <!-- ROLES -->
+  <h2 id="roles">Role Permissions</h2>
+  <table class="roles-table">
+    <tr><th>Action</th><th>Viewer</th><th>Analyst</th><th>Admin</th></tr>
+    <tr><td>View own transactions</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    <tr><td>View all transactions</td><td>❌</td><td>✅</td><td>✅</td></tr>
+    <tr><td>Create transactions</td><td>❌</td><td>✅</td><td>✅</td></tr>
+    <tr><td>Edit transactions</td><td>❌</td><td>own only</td><td>✅</td></tr>
+    <tr><td>Delete transactions</td><td>❌</td><td>❌</td><td>✅</td></tr>
+    <tr><td>Overview & recent analytics</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    <tr><td>Detailed analytics</td><td>❌</td><td>✅</td><td>✅</td></tr>
+    <tr><td>Manage users</td><td>❌</td><td>❌</td><td>✅</td></tr>
+    <tr><td>Export data</td><td>own only</td><td>✅</td><td>✅</td></tr>
+  </table>
+
+  <!-- ERRORS -->
+  <h2 id="errors">Error Responses</h2>
+  <table>
+    <tr><th>Code</th><th>Meaning</th></tr>
+    <tr><td>400 Bad Request</td><td>Validation failed — response body explains what's wrong</td></tr>
+    <tr><td>401 Unauthorized</td><td>Missing or invalid token</td></tr>
+    <tr><td>403 Forbidden</td><td>Authenticated but your role doesn't have access</td></tr>
+    <tr><td>404 Not Found</td><td>Resource doesn't exist</td></tr>
+    <tr><td>204 No Content</td><td>Successful delete</td></tr>
+  </table>
+
+</main>
+
+<script>
+  function toggle(header) {
+    const body = header.nextElementSibling;
+    body.classList.toggle('open');
+  }
+  // highlight current section in sidebar
+  const links = document.querySelectorAll('.sidebar a');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    document.querySelectorAll('h2[id]').forEach(s => {
+      if (window.scrollY >= s.offsetTop - 80) current = s.id;
+    });
+    links.forEach(l => {
+      l.classList.toggle('active', l.getAttribute('href') === '#' + current);
+    });
+  });
+</script>
+</body>
+</html>
