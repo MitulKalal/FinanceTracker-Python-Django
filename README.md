@@ -255,3 +255,5 @@ http://localhost:8000/admin/
 - **`users/permissions.py`** — custom DRF permission classes that map to the three roles. Keeping them in one place means role changes are easy to apply globally.
 - **`transactions/filters.py`** — `django-filter` FilterSet keeps filter logic out of the views entirely.
 - Settings use `python-decouple` so secrets stay out of source control.
+#   F i n a n c e T r a c k e r - P y t h o n - D j a n g o  
+ 
