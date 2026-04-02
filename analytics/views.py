@@ -1,7 +1,16 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
 
+from finance_tracker.schema import (
+    CategoryBreakdownItemSerializer,
+    ErrorDetailSerializer,
+    MonthlyTotalsItemSerializer,
+    OverviewResponseSerializer,
+    RecentActivityResponseSerializer,
+    YearlySummaryItemSerializer,
+)
 from transactions.serializers import TransactionSerializer
 from users.permissions import IsAnalystOrAbove
 from . import services
@@ -14,6 +23,11 @@ class OverviewView(APIView):
     """
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=['Analytics'],
+        summary='Get overview metrics',
+        responses={200: OverviewResponseSerializer},
+    )
     def get(self, request):
         data = services.get_overview(request.user)
         return Response(data)
@@ -26,6 +40,21 @@ class CategoryBreakdownView(APIView):
     """
     permission_classes = [IsAnalystOrAbove]
 
+    @extend_schema(
+        tags=['Analytics'],
+        summary='Get category breakdown',
+        parameters=[
+            OpenApiParameter(
+                name='type',
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                enum=['income', 'expense'],
+                description='Optional transaction type filter.',
+            ),
+        ],
+        responses={200: CategoryBreakdownItemSerializer(many=True), 400: ErrorDetailSerializer},
+    )
     def get(self, request):
         txn_type = request.query_params.get('type')  # income | expense | None
 
@@ -42,6 +71,20 @@ class MonthlyTotalsView(APIView):
     """
     permission_classes = [IsAnalystOrAbove]
 
+    @extend_schema(
+        tags=['Analytics'],
+        summary='Get monthly totals',
+        parameters=[
+            OpenApiParameter(
+                name='year',
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Optional year filter.',
+            ),
+        ],
+        responses={200: MonthlyTotalsItemSerializer(many=True), 400: ErrorDetailSerializer},
+    )
     def get(self, request):
         year_param = request.query_params.get('year')
         year = None
@@ -63,6 +106,20 @@ class RecentActivityView(APIView):
     """
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=['Analytics'],
+        summary='Get recent activity',
+        parameters=[
+            OpenApiParameter(
+                name='days',
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Number of recent days to include. Must be between 1 and 365.',
+            ),
+        ],
+        responses={200: RecentActivityResponseSerializer, 400: ErrorDetailSerializer},
+    )
     def get(self, request):
         days_param = request.query_params.get('days', 30)
 
@@ -90,6 +147,11 @@ class YearlySummaryView(APIView):
     """
     permission_classes = [IsAnalystOrAbove]
 
+    @extend_schema(
+        tags=['Analytics'],
+        summary='Get yearly summary',
+        responses={200: YearlySummaryItemSerializer(many=True)},
+    )
     def get(self, request):
         data = services.get_yearly_summary(request.user)
         return Response(data)

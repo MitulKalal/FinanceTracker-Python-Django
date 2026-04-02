@@ -17,7 +17,9 @@ from django.http import HttpResponse, JsonResponse
 from rest_framework.negotiation import DefaultContentNegotiation
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, OpenApiTypes, extend_schema
 
+from finance_tracker.schema import ErrorDetailSerializer
 from .models import Transaction
 from .filters import TransactionFilter
 from .services import scoped_transactions
@@ -44,6 +46,44 @@ class ExportView(APIView):
     permission_classes = [IsAuthenticated]
     content_negotiation_class = IgnoreURLFormatOverrideContentNegotiation
 
+    @extend_schema(
+        tags=['Transactions'],
+        summary='Export transactions',
+        description='Download transactions as CSV or JSON. Supports the same filters as the list endpoint.',
+        parameters=[
+            OpenApiParameter(
+                name='format',
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                enum=['csv', 'json'],
+                description='Preferred export format.',
+            ),
+            OpenApiParameter(
+                name='file_format',
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                enum=['csv', 'json'],
+                description='Legacy alias for format.',
+            ),
+            OpenApiParameter(name='transaction_type', type=OpenApiTypes.STR, location=OpenApiParameter.QUERY, required=False),
+            OpenApiParameter(name='category', type=OpenApiTypes.INT, location=OpenApiParameter.QUERY, required=False),
+            OpenApiParameter(name='date_from', type=OpenApiTypes.DATE, location=OpenApiParameter.QUERY, required=False),
+            OpenApiParameter(name='date_to', type=OpenApiTypes.DATE, location=OpenApiParameter.QUERY, required=False),
+            OpenApiParameter(name='month', type=OpenApiTypes.INT, location=OpenApiParameter.QUERY, required=False),
+            OpenApiParameter(name='year', type=OpenApiTypes.INT, location=OpenApiParameter.QUERY, required=False),
+            OpenApiParameter(name='amount_min', type=OpenApiTypes.NUMBER, location=OpenApiParameter.QUERY, required=False),
+            OpenApiParameter(name='amount_max', type=OpenApiTypes.NUMBER, location=OpenApiParameter.QUERY, required=False),
+        ],
+        responses={
+            200: OpenApiResponse(
+                response=OpenApiTypes.BINARY,
+                description='Export file in CSV or JSON format.',
+            ),
+            400: ErrorDetailSerializer,
+        },
+    )
     def get(self, request):
         export_format = (
             request.query_params.get('format')

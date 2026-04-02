@@ -3,9 +3,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken
+from drf_spectacular.utils import extend_schema, extend_schema_view
 
 from django.contrib.auth import authenticate
 
+from finance_tracker.schema import ErrorDetailSerializer, LoginRequestSerializer, LoginResponseSerializer
 from .models import User
 from .serializers import UserSerializer, CreateUserSerializer, UpdateUserSerializer
 from .permissions import IsAdminUser
@@ -14,6 +16,16 @@ from .permissions import IsAdminUser
 class LoginView(APIView):
     permission_classes = [AllowAny]
 
+    @extend_schema(
+        tags=['Auth'],
+        summary='Log in and receive JWT tokens',
+        request=LoginRequestSerializer,
+        responses={
+            200: LoginResponseSerializer,
+            400: ErrorDetailSerializer,
+            401: ErrorDetailSerializer,
+        },
+    )
     def post(self, request):
         username = request.data.get('username', '').strip()
         password = request.data.get('password', '')
@@ -39,6 +51,14 @@ class LoginView(APIView):
         })
 
 
+@extend_schema_view(
+    create=extend_schema(
+        tags=['Users'],
+        summary='Create a new user',
+        request=CreateUserSerializer,
+        responses={201: UserSerializer, 403: ErrorDetailSerializer},
+    ),
+)
 class RegisterView(generics.CreateAPIView):
     """Admin-only endpoint to create new users."""
     serializer_class = CreateUserSerializer
@@ -51,6 +71,12 @@ class RegisterView(generics.CreateAPIView):
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
+@extend_schema_view(
+    list=extend_schema(
+        tags=['Users'],
+        summary='List users',
+    ),
+)
 class UserListView(generics.ListAPIView):
     """Admins can see all users."""
     serializer_class = UserSerializer
@@ -58,6 +84,16 @@ class UserListView(generics.ListAPIView):
     queryset = User.objects.all().order_by('-created_at')
 
 
+@extend_schema_view(
+    retrieve=extend_schema(tags=['Users'], summary='Retrieve a user'),
+    update=extend_schema(tags=['Users'], summary='Update a user', request=UpdateUserSerializer),
+    partial_update=extend_schema(tags=['Users'], summary='Partially update a user', request=UpdateUserSerializer),
+    destroy=extend_schema(
+        tags=['Users'],
+        summary='Delete a user',
+        responses={204: None, 400: ErrorDetailSerializer, 403: ErrorDetailSerializer},
+    ),
+)
 class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = User.objects.all()
     permission_classes = [IsAdminUser]
@@ -78,6 +114,11 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema_view(
+    retrieve=extend_schema(tags=['Users'], summary='Get the current user'),
+    update=extend_schema(tags=['Users'], summary='Update the current user', request=UpdateUserSerializer),
+    partial_update=extend_schema(tags=['Users'], summary='Partially update the current user', request=UpdateUserSerializer),
+)
 class MeView(generics.RetrieveUpdateAPIView):
     """Let users view/update their own profile."""
     serializer_class = UserSerializer
